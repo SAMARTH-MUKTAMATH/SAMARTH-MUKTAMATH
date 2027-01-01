@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdir } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { percents, streaks } from "./calc.mjs";
@@ -19,5 +19,10 @@ assert.deepEqual(percents([]), []);
 const folder = fileURLToPath(new URL("cards/", import.meta.url));
 const svgs = (await readdir(folder)).filter((f) => f.endsWith(".svg"));
 assert.ok(svgs.length >= 14);
-for (const f of svgs) assert.equal((await sharp(folder + f).metadata()).format, "svg", f);
+for (const f of svgs) {
+  assert.equal((await sharp(folder + f).metadata()).format, "svg", f);
+  if (f.startsWith("snake")) continue;
+  // An animated element without its own delay would show in the wrong theme's half of the loop.
+  for (const tag of (await readFile(folder + f, "utf8")).match(/<[^>]* class="(fade|pop|flip|noise|rise|draw|theme)[^>]*>/g)) assert.match(tag, /animation-delay/, f);
+}
 console.log(`OK: streaks, percentages and ${svgs.length} valid SVGs`);

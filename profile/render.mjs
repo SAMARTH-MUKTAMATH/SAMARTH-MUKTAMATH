@@ -43,29 +43,34 @@ function sampleData() {
 const fontFile = (w) => readFile(here(`node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-${w}-normal.woff2`));
 const fonts = { 400: await fontFile(400), 700: await fontFile(700) };
 
-const delay = (s) => `style="animation-delay:${+s.toFixed(2)}s"`;
+// Every card holds both themes. They share one loop, with the second theme running half a loop behind the first.
+const LOOP = 28;
+let shift = 0;
+const delay = (s) => `style="animation-delay:${+(s + shift).toFixed(2)}s"`;
 const box = (x, y, size, fill, extra = "") =>
   `<rect x="${+x.toFixed(2)}" y="${+y.toFixed(2)}" width="${size}" height="${size}" rx="${+(size * 0.2).toFixed(2)}" fill="${fill}" ${extra}/>`;
 const text = (x, y, size, fill, value, extra = "") =>
   `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" ${extra}>${esc(value)}</text>`;
 
-// Each loop starts on the finished card, then clears and rebuilds, so a card is never blank on load.
+// Each loop starts on the finished card, clears it, and hands over to the other theme, so a card is never blank on load.
 const CSS = `
 text{font-family:JBM,ui-monospace,Menlo,Consolas,monospace;white-space:pre}
 .b{font-weight:700}
-.fade,.pop,.flip,.noise,.rise,.draw{animation:14s ease-in-out both infinite;transform-box:fill-box;transform-origin:center}
-.pop{animation-name:pop}.flip{animation-name:flip}.noise{animation-name:noise;opacity:.28}
-.fade{animation-name:fade}.rise{animation-name:rise}
+.fade,.pop,.flip,.noise,.rise,.draw,.theme{animation:${LOOP}s ease-in-out both infinite;transform-box:fill-box;transform-origin:center}
+.fade{animation-name:fade}.pop{animation-name:pop}.flip{animation-name:flip}.rise{animation-name:rise}
+.noise{animation-name:noise;opacity:.28}
 .draw{animation-name:draw;stroke-dasharray:1}
-@keyframes fade{0%,36%{opacity:1}40%,60%{opacity:0}64%,100%{opacity:1}}
-@keyframes pop{0%,36%{opacity:1;transform:scale(1)}40%,60%{opacity:0;transform:scale(.3)}64%,100%{opacity:1;transform:scale(1)}}
-@keyframes flip{0%,36%{opacity:1;transform:scaleX(1)}40%,60%{opacity:0;transform:scaleX(0)}64%,100%{opacity:1;transform:scaleX(1)}}
-@keyframes noise{0%,36%{opacity:.28}40%,60%{opacity:0}64%,72%{opacity:.9}82%,100%{opacity:.28}}
-@keyframes rise{0%,36%{opacity:1;transform:translateY(0)}40%{opacity:0;transform:translateY(0)}40.1%,60%{opacity:0;transform:translateY(-40px)}64%,100%{opacity:1;transform:translateY(0)}}
-@keyframes draw{0%,36%{opacity:1;stroke-dashoffset:0}40%{opacity:0;stroke-dashoffset:0}40.1%,60%{opacity:0;stroke-dashoffset:1}60.1%{opacity:1}72%,100%{opacity:1;stroke-dashoffset:0}}
+.theme{animation-name:theme}.second{opacity:0}
+@keyframes theme{0%,23%{opacity:1}31%,73%{opacity:0}81%,100%{opacity:1}}
+@keyframes fade{0%,18%{opacity:1}20%,80%{opacity:0}82%,100%{opacity:1}}
+@keyframes pop{0%,18%{opacity:1;transform:scale(1)}20%,80%{opacity:0;transform:scale(.3)}82%,100%{opacity:1;transform:scale(1)}}
+@keyframes flip{0%,18%{opacity:1;transform:scaleX(1)}20%,80%{opacity:0;transform:scaleX(0)}82%,100%{opacity:1;transform:scaleX(1)}}
+@keyframes noise{0%,18%{opacity:.28}20%,80%{opacity:0}82%,86%{opacity:.9}91%,100%{opacity:.28}}
+@keyframes rise{0%,18%{opacity:1;transform:translateY(0)}20%{opacity:0;transform:translateY(0)}20.1%,80%{opacity:0;transform:translateY(-40px)}82%,100%{opacity:1;transform:translateY(0)}}
+@keyframes draw{0%,18%{opacity:1;stroke-dashoffset:0}20%{opacity:0;stroke-dashoffset:0}20.1%,80%{opacity:0;stroke-dashoffset:1}80.1%{opacity:1}86%,100%{opacity:1;stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}`;
 
-async function card(t, w, h, title, body) {
+async function card(w, h, title, body) {
   const shown = [...body.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g)].map((m) => [m[0].includes('class="b'), m[1].replace(/<[^>]+>/g, "")]);
   let faces = "";
   for (const weight of [400, 700]) {
@@ -75,7 +80,14 @@ async function card(t, w, h, title, body) {
     const font = await subsetFont(fonts[weight], plain, { targetFormat: "woff2" });
     faces += `@font-face{font-family:JBM;font-weight:${weight};src:url(data:font/woff2;base64,${font.toString("base64")}) format("woff2")}`;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img"><title>${esc(title)}</title><style>${faces}${CSS}</style><rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="16" fill="${t.card}" stroke="${t.border}" stroke-width="2"/>${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img"><title>${esc(title)}</title><style>${faces}${CSS}</style>${body}</svg>`;
+}
+
+function layer(draw, t, second) {
+  shift = second ? -LOOP / 2 : 0;
+  const [w, h, alt, body] = draw(t);
+  const panel = `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="16" fill="${t.card}" stroke="${t.border}" stroke-width="2"/>`;
+  return [w, h, alt, `<g class="theme${second ? " second" : ""}" ${delay(0)}>${panel}${body}</g>`];
 }
 
 const heading = (t, value) => box(40, 32, 16, t.ramp[3]) + text(68, 47, 20, t.dim, value);
@@ -193,7 +205,7 @@ function log(t) {
   // History is written bottom up, so the oldest commit appears first.
   const when = (i) => (rows.length - 1 - i) * 0.42;
   const line = (d, color, s) => `<path class="draw" pathLength="1" fill="none" stroke="${color}" stroke-width="2" d="${d}" ${delay(s)}/>`;
-  let out = heading(t, "git log --graph") + `<g class="fade">${config.brief.map((b, i) => text(40, 94 + i * 32, 21, i ? t.dim : t.text, b)).join("")}</g>`;
+  let out = heading(t, "git log --graph") + `<g class="fade" ${delay(0)}>${config.brief.map((b, i) => text(40, 94 + i * 32, 21, i ? t.dim : t.text, b)).join("")}</g>`;
   out += line(`M${MAIN} ${y(rows.length - 1)}V${top}`, mix(t.dim, t.card, 0.4), 0);
   rows.forEach((r, i) => {
     if (!r.branch || rows[i - 1]?.branch) return;
@@ -313,9 +325,10 @@ await mkdir(here("cards/"), { recursive: true });
 const alts = {};
 for (const [name, draw] of Object.entries(cards)) {
   for (const [theme, t] of Object.entries(THEMES)) {
-    const [w, h, alt, body] = draw(t);
+    const [w, h, alt, first] = layer(draw, t, false);
+    const second = layer(draw, theme === "dark" ? THEMES.light : THEMES.dark, true).at(-1);
     alts[name] = alt;
-    await writeFile(here(`cards/${name}-${theme}.svg`), await card(t, w, h, alt, body));
+    await writeFile(here(`cards/${name}-${theme}.svg`), await card(w, h, alt, first + second));
   }
 }
 
@@ -334,18 +347,8 @@ function page(picture) {
   ].join("\n\n") + "\n";
 }
 
-await writeFile(here("../README.md"), "<!-- Generated by profile/render.mjs. Edit profile/config.json instead. -->\n\n" + page((n, w) =>
-  `<picture><source media="(prefers-color-scheme: dark)" srcset="profile/cards/${n}-dark.svg"><img src="profile/cards/${n}-light.svg" width="${w}" alt="${esc(alts[n])}"></picture>`));
-
-const body = page((n, w) => `<img data-card="${n}" width="${w}" alt="${esc(alts[n])}">`);
-await writeFile(here("preview.html"), `<!doctype html><html lang="en"><meta charset="utf-8"><title>Profile preview</title><style>body{margin:0;background:#0d1117}body.light{background:#fff}main{max-width:846px;margin:auto;padding:64px 32px 32px}p{margin:0 0 16px}button{position:fixed;top:20px;right:20px;width:56px;height:30px;padding:3px;border:0;border-radius:15px;background:#2a2f37;cursor:pointer;transition:background .4s}button span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#0d1117;color:#f0f3f6;transform:translateX(26px);transition:transform .4s,background .4s,color .4s}.light button{background:#d8dee4}.light button span{transform:none;background:#fff;color:#1f2328}button:focus-visible{outline:2px solid #4493f8;outline-offset:3px}button svg{width:14px;height:14px;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.dark .sun,.light .moon{display:none}</style><button><span><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2M12 20.5v2M4.6 4.6 6 6M18 18l1.4 1.4M1.5 12h2M20.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M20.5 14.3A8.5 8.5 0 1 1 9.7 3.5a7 7 0 0 0 10.8 10.8z"/></svg></span></button><main>${body}</main><script>
-const button = document.querySelector("button");
-function show(theme) {
-  document.body.className = theme;
-  button.ariaLabel = button.title = theme === "dark" ? "Switch to light" : "Switch to dark";
-  for (const img of document.querySelectorAll("img")) img.src = "cards/" + img.dataset.card + "-" + theme + ".svg";
-}
-button.onclick = () => show(document.body.className === "dark" ? "light" : "dark");
-show("dark");
-</script></html>`);
+const readme = page((n, w) =>
+  `<picture><source media="(prefers-color-scheme: dark)" srcset="profile/cards/${n}-dark.svg"><img src="profile/cards/${n}-light.svg" width="${w}" alt="${esc(alts[n])}"></picture>`);
+await writeFile(here("../README.md"), "<!-- Generated by profile/render.mjs. Edit profile/config.json instead. -->\n\n" + readme);
+await writeFile(here("preview.html"), `<!doctype html><html lang="en"><meta charset="utf-8"><title>Profile preview</title><style>body{max-width:846px;margin:auto;padding:32px;background:#fff}p{margin:0 0 16px}@media(prefers-color-scheme:dark){body{background:#0d1117}}</style>${readme.replaceAll("profile/cards/", "cards/")}</html>`);
 console.log(`Drew ${Object.keys(cards).length * 2} cards with ${real ? "real" : "sample"} data.`);
