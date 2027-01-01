@@ -16,16 +16,17 @@ export const PROFILE = `query($login: String!) { user(login: $login) {
   }
 } }`;
 
-// GitHub only counts commits for a span of up to one year, so ask year by year.
-export const commitQuery = (years) => `query($login: String!) { user(login: $login) {
-  ${years.map((y) => `y${y}: contributionsCollection(from: "${y}-01-01T00:00:00Z", to: "${y}-12-31T23:59:59Z") { totalCommitContributions }`).join("\n")}
+// GitHub only counts a span of up to one year, so ask year by year. This total includes private work
+// when the profile shows private contributions; commit counts would not, as the workflow token can't see them.
+export const yearsQuery = (years) => `query($login: String!) { user(login: $login) {
+  ${years.map((y) => `y${y}: contributionsCollection(from: "${y}-01-01T00:00:00Z", to: "${y}-12-31T23:59:59Z") { contributionCalendar { totalContributions } }`).join("\n")}
 } }`;
 
 export async function collect(login, query) {
   const user = await query(PROFILE, login);
   const years = user.contributionsCollection.contributionYears;
-  const perYear = years.length ? await query(commitQuery(years), login) : {};
-  return shape(user, Object.values(perYear).reduce((n, y) => n + y.totalCommitContributions, 0));
+  const perYear = years.length ? await query(yearsQuery(years), login) : {};
+  return shape(user, Object.values(perYear).reduce((n, y) => n + y.contributionCalendar.totalContributions, 0));
 }
 
 async function api(query, login) {

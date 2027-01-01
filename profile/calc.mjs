@@ -26,7 +26,7 @@ export function percents(languages) {
   return out.filter((l) => l.pct);
 }
 
-export function shape(user, commits) {
+export function shape(user, contributions) {
   const repos = user.repositories.nodes;
   const languages = {};
   for (const { size, node } of repos.flatMap((r) => r.languages.edges)) {
@@ -35,7 +35,7 @@ export function shape(user, commits) {
   }
   const calendar = user.contributionsCollection.contributionCalendar;
   return {
-    commits,
+    contributions,
     prs: user.pullRequests.totalCount,
     issues: user.issues.totalCount,
     stars: repos.reduce((n, r) => n + r.stargazerCount, 0),

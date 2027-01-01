@@ -34,7 +34,7 @@ function sampleData() {
     return { date: new Date(Date.now() - (364 - i) * 864e5).toISOString().slice(0, 10), count: level * 2, level };
   });
   return {
-    commits: 420, prs: 24, issues: 12, stars: 36, repos: 18, followers: 10, days,
+    contributions: 960, prs: 24, issues: 12, stars: 36, repos: 18, followers: 10, days,
     total: days.reduce((n, d) => n + d.count, 0),
     languages: [["TypeScript", "#3178c6", 48], ["JavaScript", "#f1e05a", 27], ["Svelte", "#ff3e00", 15], ["CSS", "#663399", 10]].map(([name, color, size]) => ({ name, color, size })),
   };
@@ -221,11 +221,11 @@ function stack(t) {
 }
 
 function stats(t) {
-  const items = [["commits", data.commits], ["PRs", data.prs], ["issues", data.issues], ["stars", data.stars], ["repos", data.repos]];
+  const items = [["contributions", data.contributions], ["PRs", data.prs], ["repos", data.repos]];
   const max = Math.log10(Math.max(...items.map(([, v]) => v), 9) + 1);
-  let out = heading(t, "stats") + sampleLabel(t, 630);
+  let out = heading(t, "stats, all time") + sampleLabel(t, 630);
   items.forEach(([label, value], i) => {
-    const x = 42 + i * 114, rows = value ? Math.max(1, Math.round((Math.log10(value + 1) / max) * 10)) : 0;
+    const x = 73 + i * 200, rows = value ? Math.max(1, Math.round((Math.log10(value + 1) / max) * 10)) : 0;
     for (let c = 0; c < 4; c++) out += box(x + c * 22, 320, 19, t.ramp[0]);
     for (let r = 0; r < rows; r++) {
       const shade = t.ramp[1 + Math.min(3, Math.floor((r / 10) * 4))];
@@ -234,7 +234,7 @@ function stats(t) {
     out += `<g class="fade" ${delay(0.4 + i * 0.15 + rows * 0.14)}>${text(x + 42, 320 - Math.max(rows - 1, 0) * 22 - 12, 24, t.text, num(value), 'class="b" text-anchor="middle"')}</g>`;
     out += text(x + 42, 366, 18, t.dim, label, 'text-anchor="middle"');
   });
-  return [630, 392, `${real ? "" : "Sample data. "}Stats: ` + items.map(([l, v]) => `${num(v)} ${l}`).join(", "), out];
+  return [630, 392, `${real ? "" : "Sample data. "}All-time stats: ` + items.map(([l, v]) => `${num(v)} ${l}`).join(", "), out];
 }
 
 function languages(t) {
