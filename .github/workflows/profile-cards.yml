@@ -35,9 +35,7 @@ jobs:
         continue-on-error: true
         with:
           github_user_name: ${{ github.repository_owner }}
-          outputs: |
-            profile/cards/snake-light.svg?color_snake=#1E0B0C&color_dots=#F1E2DD,#F7C6BF,#F08A80,#E1141A,#9A0B10
-            profile/cards/snake-dark.svg?color_snake=#FBF3EC&color_dots=#24100F,#5A0D12,#9A1218,#E1141A,#FF5A5E
+          outputs: profile/data/snake.svg
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run render && npm test

@@ -70,7 +70,7 @@ text{font-family:JBM,ui-monospace,Menlo,Consolas,monospace;white-space:pre}
 @keyframes draw{0%,18%{opacity:1;stroke-dashoffset:0}20%{opacity:0;stroke-dashoffset:0}20.1%,80%{opacity:0;stroke-dashoffset:1}80.1%{opacity:1}86%,100%{opacity:1;stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}`;
 
-async function card(w, h, title, body) {
+async function card(w, h, title, body, style = "") {
   const shown = [...body.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g)].map((m) => [m[0].includes('class="b'), m[1].replace(/<[^>]+>/g, "")]);
   let faces = "";
   for (const weight of [400, 700]) {
@@ -80,7 +80,7 @@ async function card(w, h, title, body) {
     const font = await subsetFont(fonts[weight], plain, { targetFormat: "woff2" });
     faces += `@font-face{font-family:JBM;font-weight:${weight};src:url(data:font/woff2;base64,${font.toString("base64")}) format("woff2")}`;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img"><title>${esc(title)}</title><style>${faces}${CSS}</style>${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img"><title>${esc(title)}</title><style>${faces}${style}${CSS}</style>${body}</svg>`;
 }
 
 function layer(draw, t, second) {
@@ -317,10 +317,22 @@ function footer(t) {
   return [1280, 164, "git push origin main: Everything up-to-date", out];
 }
 
+// The workflow draws one snake; its colours are CSS variables, so the same drawing serves both themes.
+const snakeFile = here("data/snake.svg");
+const snakeSvg = existsSync(snakeFile) ? await readFile(snakeFile, "utf8") : null;
+const [, snakeStyle, snakeBody] = snakeSvg?.match(/<style>:root\{[^}]*\}([\s\S]*?)<\/style>([\s\S]*)<\/svg>/) ?? [];
+if (snakeSvg && !snakeBody) throw new Error("data/snake.svg is not in the expected format");
+
+function snake(t) {
+  const colors = [["cb", "#00000010"], ["cs", t.text], ["ce", t.ramp[0]], ...t.ramp.map((c, i) => ["c" + i, c])];
+  const body = `<svg x="18" y="40" width="1244" height="271.4" viewBox="-16 -32 880 192" style="${colors.map(([k, v]) => `--${k}:${v}`).join(";")}">${snakeBody}</svg>`;
+  return [1280, 338, "A snake eating my contribution graph", heading(t, "snake") + body];
+}
+
 // ---- write everything
 
 const linkId = (l) => `link-${l.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-const cards = { header, log, stack, stats, languages, streak, footer, ...Object.fromEntries(config.links.map((l) => [linkId(l), link(l)])) };
+const cards = { header, log, stack, stats, languages, streak, footer, ...(snakeBody && { snake }), ...Object.fromEntries(config.links.map((l) => [linkId(l), link(l)])) };
 await mkdir(here("cards/"), { recursive: true });
 const alts = {};
 for (const [name, draw] of Object.entries(cards)) {
@@ -328,13 +340,13 @@ for (const [name, draw] of Object.entries(cards)) {
     const [w, h, alt, first] = layer(draw, t, false);
     const second = layer(draw, theme === "dark" ? THEMES.light : THEMES.dark, true).at(-1);
     alts[name] = alt;
-    await writeFile(here(`cards/${name}-${theme}.svg`), await card(w, h, alt, first + second));
+    await writeFile(here(`cards/${name}-${theme}.svg`), await card(w, h, alt, first + second, name === "snake" ? snakeStyle : ""));
   }
 }
 
-// The snake is drawn by the workflow, not here.
+// Without a fresh snake from the workflow, the last one drawn stays in place.
 const hasSnake = existsSync(here("cards/snake-dark.svg"));
-alts.snake = "A snake eating my contribution graph";
+alts.snake ??= "A snake eating my contribution graph";
 
 function page(picture) {
   const row = (...names) => `<p align="center">\n${names.map(([n, w]) => "  " + picture(n, w)).join("\n")}\n</p>`;

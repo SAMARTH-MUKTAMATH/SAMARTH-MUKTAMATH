@@ -21,7 +21,7 @@ const svgs = (await readdir(folder)).filter((f) => f.endsWith(".svg"));
 assert.ok(svgs.length >= 14);
 for (const f of svgs) {
   assert.equal((await sharp(folder + f).metadata()).format, "svg", f);
-  if (f.startsWith("snake")) continue;
+  assert.match(await readFile(folder + f, "utf8"), /class="theme second"/, `${f} must hold both themes`);
   // An animated element without its own delay would show in the wrong theme's half of the loop.
   for (const tag of (await readFile(folder + f, "utf8")).match(/<[^>]* class="(fade|pop|flip|noise|rise|draw|theme)[^>]*>/g)) assert.match(tag, /animation-delay/, f);
 }
