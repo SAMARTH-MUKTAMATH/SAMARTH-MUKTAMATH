@@ -1,0 +1,53 @@
+name: Profile cards
+
+on:
+  schedule:
+    - cron: "17 0 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "profile/**"
+      - "!profile/cards/**"
+
+permissions:
+  contents: write
+
+concurrency: profile-cards
+
+jobs:
+  cards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: profile
+      - run: npm run fetch
+        working-directory: profile
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Draw the contribution snake
+        uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3
+        continue-on-error: true
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            profile/cards/snake-light.svg?color_snake=#1E0B0C&color_dots=#F1E2DD,#F7C6BF,#F08A80,#E1141A,#9A0B10
+            profile/cards/snake-dark.svg?color_snake=#FBF3EC&color_dots=#24100F,#5A0D12,#9A1218,#E1141A,#FF5A5E
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: npm run render && npm test
+        working-directory: profile
+      - name: Commit if something changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md profile/cards
+          git diff --cached --quiet && exit 0
+          git commit -m "Update profile cards"
+          git pull --rebase
+          git push

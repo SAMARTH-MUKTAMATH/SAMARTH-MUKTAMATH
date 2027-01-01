@@ -1,0 +1,53 @@
+{
+  "username": "SAMARTH-MUKTAMATH",
+  "name": "Samarth Muktamath",
+  "role": "Software Engineer · Web & Mobile",
+  "pitch": "Crafting fast, reliable software that people enjoy using.",
+  "location": "Karnataka, India",
+  "photoCrop": { "left": 96, "top": 64, "size": 268 },
+  "brief": [
+    "I build web and mobile apps end to end: interface, backend, database and launch.",
+    "I care about clean code, simple design and software that keeps working after release."
+  ],
+  "log": [
+    { "type": "", "message": "open to freelance projects and full-time roles", "note": "available" },
+    { "type": "release", "message": "launch it, hand it over, stay reachable", "note": "support" },
+    { "type": "fix", "message": "sort out the bugs real users find", "note": "reliability", "branch": true },
+    { "type": "test", "message": "check it on real phones and slow networks", "note": "quality", "branch": true },
+    { "type": "feat", "message": "build in small steps you can see and try", "note": "progress", "branch": true },
+    { "type": "plan", "message": "agree on the problem, scope and timeline", "note": "clarity", "branch": true },
+    { "type": "init", "message": "first commit on GitHub", "note": "2025" }
+  ],
+  "stack": [
+    { "name": "JavaScript", "icon": "javascript" },
+    { "name": "TypeScript", "icon": "typescript" },
+    { "name": "React", "icon": "react" },
+    { "name": "Next.js", "icon": "nextdotjs" },
+    { "name": "SvelteKit", "icon": "svelte" },
+    { "name": "Tailwind", "icon": "tailwindcss" },
+    { "name": "Node.js", "icon": "nodedotjs" },
+    { "name": "Express", "icon": "express" },
+    { "name": "PostgreSQL", "icon": "postgresql" },
+    { "name": "MongoDB", "icon": "mongodb" },
+    { "name": "Prisma", "icon": "prisma" },
+    { "name": "Supabase", "icon": "supabase" },
+    { "name": "Firebase", "icon": "firebase" },
+    { "name": "Vercel", "icon": "vercel" },
+    { "name": "C", "icon": "c" },
+    { "name": "C++", "icon": "cplusplus" },
+    { "name": "HTML", "icon": "html5" },
+    { "name": "CSS", "icon": "css" },
+    { "name": "Python", "icon": "python" },
+    { "name": "Vite", "icon": "vite" },
+    { "name": "shadcn/ui", "icon": "shadcnui" },
+    { "name": "Framer", "icon": "framer" },
+    { "name": "GSAP", "icon": "gsap" },
+    { "name": "Three.js", "icon": "threedotjs" }
+  ],
+  "links": [
+    { "label": "GitHub", "icon": "github", "url": "https://github.com/SAMARTH-MUKTAMATH" },
+    { "label": "LinkedIn", "icon": "linkedin", "url": "https://linkedin.com/in/samarthmuktamath" },
+    { "label": "LinkPeaks", "icon": "link", "url": "https://linkpeaks.netlify.app/" },
+    { "label": "Email", "icon": "mail", "url": "mailto:samarth.muktamath.work@gmail.com" }
+  ]
+}
